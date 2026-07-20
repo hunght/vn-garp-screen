@@ -6,19 +6,17 @@ import argparse
 from datetime import date
 from pathlib import Path
 
-from vn_screen.domain import (
-    Pick,
-    StockMetrics,
-    sell_watch,
-    size_positions,
-)
+from vn_screen.domain import Pick, StockMetrics, sell_watch, size_positions
+from vn_screen.live import load_screen_universe, metrics_for_symbols
 from vn_screen.log import append_run_log
 from vn_screen.portfolio import load_portfolio
-from vn_screen.screen import build_shortlist
+from vn_screen.screen import ShortlistEntry, build_shortlist
+from vn_screen.vnstock_client import VnstockClient
 
 DATA_DIR = Path("data")
 PORTFOLIO_PATH = DATA_DIR / "portfolio.json"
 LOG_PATH = DATA_DIR / "decision_log.json"
+CACHE_DIR = DATA_DIR / "cache"
 
 
 def demo_universe() -> list[StockMetrics]:
@@ -47,7 +45,7 @@ def demo_universe() -> list[StockMetrics]:
     ]
 
 
-def format_shortlist(entries) -> str:
+def format_shortlist(entries: list[ShortlistEntry]) -> str:
     lines = [
         f"{'Rk':>3} {'Sym':<6} {'Sector':<28} {'ROE':>6} {'Grw':>6} {'PE':>6} {'PEG':>6}"
     ]
@@ -62,10 +60,21 @@ def format_shortlist(entries) -> str:
     return "\n".join(lines)
 
 
-def run_demo(cash: float, picks: list[str] | None) -> None:
-    universe = demo_universe()
+def run_screen(
+    universe: list[StockMetrics],
+    *,
+    cash: float,
+    picks: list[str] | None,
+    price_lookup,
+    title: str,
+    extra_for_sell_watch: list[StockMetrics] | None = None,
+) -> None:
     shortlist, gates = build_shortlist(universe)
-    print("=== Shortlist (demo data) ===")
+    if extra_for_sell_watch:
+        _, holding_gates = build_shortlist(extra_for_sell_watch)
+        gates = {**holding_gates, **gates}
+
+    print(f"=== {title} ({len(universe)} names screened → {len(shortlist)} shortlist) ===")
     print(format_shortlist(shortlist))
 
     holdings = load_portfolio(PORTFOLIO_PATH)
@@ -79,16 +88,21 @@ def run_demo(cash: float, picks: list[str] | None) -> None:
         for f in flags:
             print(f"  {f.symbol}: consider sell — {', '.join(f.failures)}")
 
-    chosen = picks or [e.symbol for e in shortlist if e.symbol != "WEAK"]
-    # demo prices
-    prices = {"FPT": 67000, "MWG": 75000, "ACB": 23000, "GAS": 75000}
-    pick_objs = []
+    if picks:
+        chosen = picks
+    else:
+        chosen = [e.symbol for e in shortlist]
+
+    pick_objs: list[Pick] = []
     for sym in chosen:
         entry = next((e for e in shortlist if e.symbol == sym), None)
         if entry is None:
             print(f"skip {sym}: not on shortlist")
             continue
-        price = prices.get(sym, 50_000)
+        price = price_lookup(sym)
+        if price is None or price <= 0:
+            print(f"skip {sym}: no price")
+            continue
         pick_objs.append(Pick(symbol=sym, sector=entry.sector, price=price))
 
     print("\n=== Suggested sizes ===")
@@ -109,10 +123,16 @@ def run_demo(cash: float, picks: list[str] | None) -> None:
 
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="VN GARP stock screen")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument(
         "--demo",
         action="store_true",
         help="Run against built-in sample data (no network)",
+    )
+    mode.add_argument(
+        "--live",
+        action="store_true",
+        help="Pull HOSE+HNX data via vnstock (cached under data/cache/)",
     )
     parser.add_argument("--cash", type=float, default=100_000_000, help="VND to deploy")
     parser.add_argument(
@@ -121,13 +141,54 @@ def main(argv: list[str] | None = None) -> None:
         default=None,
         help="Symbol to size (repeatable). Default: all shortlist names.",
     )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="Live only: max liquid names to fetch fundamentals for (smoke test)",
+    )
+    parser.add_argument(
+        "--min-day-value",
+        type=float,
+        default=3_000_000_000,
+        help="Live only: today traded-value prefilter in VND (default 3 tỷ)",
+    )
     args = parser.parse_args(argv)
 
     if args.demo:
-        run_demo(cash=args.cash, picks=args.pick)
+        prices = {"FPT": 67000, "MWG": 75000, "ACB": 23000, "GAS": 75000}
+        run_screen(
+            demo_universe(),
+            cash=args.cash,
+            picks=args.pick,
+            price_lookup=lambda s: prices.get(s, 50_000),
+            title="Shortlist (demo data)",
+        )
         return
 
-    parser.error("Live vnstock run not wired yet — use --demo for now")
+    client = VnstockClient(CACHE_DIR)
+    print(
+        f"Loading live universe (min day value ≥ {args.min_day_value/1e9:.1f} tỷ"
+        + (f", limit {args.limit}" if args.limit else "")
+        + ")..."
+    )
+    universe = load_screen_universe(
+        client,
+        min_day_value=args.min_day_value,
+        limit=args.limit,
+    )
+    holdings = load_portfolio(PORTFOLIO_PATH)
+    screened = {m.symbol for m in universe}
+    missing = [h.symbol for h in holdings if h.symbol not in screened]
+    extra = metrics_for_symbols(client, missing) if missing else []
+    run_screen(
+        universe,
+        cash=args.cash,
+        picks=args.pick,
+        price_lookup=client.latest_price,
+        title="Shortlist (live vnstock)",
+        extra_for_sell_watch=extra,
+    )
 
 
 if __name__ == "__main__":

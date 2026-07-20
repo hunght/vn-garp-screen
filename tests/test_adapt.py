@@ -1,0 +1,79 @@
+"""Seam: map raw fundamentals into StockMetrics (pure conversion)."""
+
+from vn_screen.domain import StockMetrics
+from vn_screen.metrics import (
+    cagr_percent,
+    debt_ratio_from_vnstock_percent,
+    is_financial_sector,
+)
+from vn_screen.adapt import RawFundamentals, to_stock_metrics
+
+
+def test_cagr_three_year_doubling():
+    # 100 → 200 over 3 years ≈ 26.0%
+    assert round(cagr_percent(100, 200, 3), 1) == 26.0
+
+
+def test_cagr_rejects_non_positive():
+    assert cagr_percent(0, 100, 3) is None
+    assert cagr_percent(100, -1, 3) is None
+
+
+def test_debt_percent_converts_to_ratio():
+    assert debt_ratio_from_vnstock_percent(27.42) == 0.2742
+    assert debt_ratio_from_vnstock_percent(None) is None
+
+
+def test_financial_sector_detection():
+    assert is_financial_sector("Ngân hàng") is True
+    assert is_financial_sector("Bán lẻ") is False
+
+
+def test_to_stock_metrics_picks_best_of_revenue_and_eps_growth():
+    raw = RawFundamentals(
+        symbol="FPT",
+        sector="Công nghệ và thông tin",
+        roe=27.0,
+        debt_to_equity_pct=48.0,
+        net_profit=1e12,
+        operating_cash_flow=1e12,
+        revenue_start=100.0,
+        revenue_end=133.1,  # ~10% CAGR over 3y
+        revenue_years=3,
+        eps_start=1000.0,
+        eps_end=1600.0,  # ~17% CAGR over 3y
+        eps_years=3,
+        pe=15.9,
+        adtv=50e9,
+    )
+    m = to_stock_metrics(raw)
+    assert isinstance(m, StockMetrics)
+    assert m.symbol == "FPT"
+    assert m.is_financial is False
+    assert m.debt_to_equity == 0.48
+    assert m.growth_rate is not None and round(m.growth_rate, 0) == 17.0
+    assert m.roe == 27.0
+    assert m.pe == 15.9
+
+
+def test_to_stock_metrics_marks_banks_financial():
+    raw = RawFundamentals(
+        symbol="ACB",
+        sector="Ngân hàng",
+        roe=22.0,
+        debt_to_equity_pct=None,
+        net_profit=1e12,
+        operating_cash_flow=None,
+        revenue_start=None,
+        revenue_end=None,
+        revenue_years=0,
+        eps_start=1000.0,
+        eps_end=1400.0,
+        eps_years=3,
+        pe=8.0,
+        adtv=40e9,
+    )
+    m = to_stock_metrics(raw)
+    assert m.is_financial is True
+    assert m.debt_to_equity is None
+    assert m.operating_cash_flow is None

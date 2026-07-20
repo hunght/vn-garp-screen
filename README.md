@@ -27,7 +27,20 @@ python -m vn_screen.cli --demo
 python -m vn_screen.cli --demo --pick FPT --pick MWG --cash 100000000
 ```
 
-Holdings: `data/portfolio.json`. Each demo run appends to `data/decision_log.json`.
+## Live (vnstock)
+
+First run is slow under the guest rate limit (~20 req/min); results cache under
+`data/cache/`.
+
+```bash
+# smoke: a few liquid names
+python -m vn_screen.cli --live --limit 5
+
+# full liquid field (today ≥ 3 tỷ VND prefilter, then real ~40-day ADTV in gates)
+python -m vn_screen.cli --live
+```
+
+Holdings: `data/portfolio.json`. Each run appends to `data/decision_log.json`.
 
 ## Seams (domain API)
 
