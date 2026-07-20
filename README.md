@@ -40,7 +40,16 @@ python -m vn_screen.cli --live --limit 5
 python -m vn_screen.cli --live
 ```
 
-Holdings: `data/portfolio.json`. Each run appends to `data/decision_log.json`.
+## Confirm buys
+
+After a screen, record real purchases (updates `data/portfolio.json` + log):
+
+```bash
+python -m vn_screen.cli --demo --pick FPT --confirm FPT:400:67000
+python -m vn_screen.cli --live --limit 10 --confirm FPT:400 --confirm MWG:300
+```
+
+`SYM:shares` uses the live/demo price; `SYM:shares:price` sets the price explicitly.
 
 ## Seams (domain API)
 

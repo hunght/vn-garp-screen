@@ -9,7 +9,13 @@ from pathlib import Path
 from vn_screen.domain import Pick, StockMetrics, sell_watch, size_positions
 from vn_screen.live import load_screen_universe, metrics_for_symbols
 from vn_screen.log import append_run_log
-from vn_screen.portfolio import load_portfolio
+from vn_screen.portfolio import (
+    ConfirmedBuy,
+    apply_buys,
+    load_portfolio,
+    parse_confirm_spec,
+    save_portfolio,
+)
 from vn_screen.screen import ShortlistEntry, build_shortlist
 from vn_screen.vnstock_client import VnstockClient
 
@@ -60,6 +66,28 @@ def format_shortlist(entries: list[ShortlistEntry]) -> str:
     return "\n".join(lines)
 
 
+def resolve_confirms(
+    specs: list[str] | None,
+    *,
+    price_lookup,
+    sized: list[PositionSize] | None = None,
+) -> list[ConfirmedBuy]:
+    """Build ConfirmedBuy list from --confirm specs; default price from lookup."""
+    if not specs:
+        return []
+    buys: list[ConfirmedBuy] = []
+    for spec in specs:
+        symbol, shares, price = parse_confirm_spec(spec)
+        if shares <= 0:
+            raise ValueError(f"shares must be positive in {spec!r}")
+        if price is None:
+            price = price_lookup(symbol)
+        if price is None or price <= 0:
+            raise ValueError(f"no price for {symbol} — pass SYM:shares:price")
+        buys.append(ConfirmedBuy(symbol=symbol, shares=shares, price=float(price)))
+    return buys
+
+
 def run_screen(
     universe: list[StockMetrics],
     *,
@@ -68,7 +96,10 @@ def run_screen(
     price_lookup,
     title: str,
     extra_for_sell_watch: list[StockMetrics] | None = None,
-) -> None:
+    confirm_specs: list[str] | None = None,
+    portfolio_path: Path = PORTFOLIO_PATH,
+    log_path: Path = LOG_PATH,
+) -> list[ConfirmedBuy]:
     shortlist, gates = build_shortlist(universe)
     if extra_for_sell_watch:
         _, holding_gates = build_shortlist(extra_for_sell_watch)
@@ -77,11 +108,11 @@ def run_screen(
     print(f"=== {title} ({len(universe)} names screened → {len(shortlist)} shortlist) ===")
     print(format_shortlist(shortlist))
 
-    holdings = load_portfolio(PORTFOLIO_PATH)
+    holdings = load_portfolio(portfolio_path)
     flags = sell_watch(holdings, gates)
     print("\n=== Sell-watch ===")
     if not holdings:
-        print("(no holdings in data/portfolio.json)")
+        print(f"(no holdings in {portfolio_path})")
     elif not flags:
         print("All holdings still pass gates.")
     else:
@@ -105,20 +136,33 @@ def run_screen(
             continue
         pick_objs.append(Pick(symbol=sym, sector=entry.sector, price=price))
 
+    sized = size_positions(pick_objs, cash=cash) if pick_objs else []
     print("\n=== Suggested sizes ===")
-    if not pick_objs:
+    if not sized:
         print("(no picks)")
     else:
-        for s in size_positions(pick_objs, cash=cash):
+        for s in sized:
             print(f"  {s.symbol}: {s.shares} shares (~{s.value:,.0f} VND) [{s.sector}]")
 
+    buys = resolve_confirms(confirm_specs, price_lookup=price_lookup)
+    if buys:
+        updated = apply_buys(holdings, buys)
+        save_portfolio(portfolio_path, updated)
+        print(f"\n=== Confirmed buys → {portfolio_path} ===")
+        for b in buys:
+            print(f"  {b.symbol}: +{b.shares} @ {b.price:,.0f}")
+        print("Holdings now:")
+        for h in updated:
+            print(f"  {h.symbol}: {h.shares}")
+
     append_run_log(
-        LOG_PATH,
+        log_path,
         run_date=date.today(),
         shortlist=[e.symbol for e in shortlist],
-        confirmed_buys=[],
+        confirmed_buys=buys,
     )
-    print(f"\nLogged run → {LOG_PATH}")
+    print(f"\nLogged run → {log_path}")
+    return buys
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -142,6 +186,13 @@ def main(argv: list[str] | None = None) -> None:
         help="Symbol to size (repeatable). Default: all shortlist names.",
     )
     parser.add_argument(
+        "--confirm",
+        action="append",
+        default=None,
+        metavar="SPEC",
+        help="Record a real buy: SYM:shares or SYM:shares:price (updates portfolio + log)",
+    )
+    parser.add_argument(
         "--limit",
         type=int,
         default=None,
@@ -163,6 +214,7 @@ def main(argv: list[str] | None = None) -> None:
             picks=args.pick,
             price_lookup=lambda s: prices.get(s, 50_000),
             title="Shortlist (demo data)",
+            confirm_specs=args.confirm,
         )
         return
 
@@ -188,6 +240,7 @@ def main(argv: list[str] | None = None) -> None:
         price_lookup=client.latest_price,
         title="Shortlist (live vnstock)",
         extra_for_sell_watch=extra,
+        confirm_specs=args.confirm,
     )
 
 
