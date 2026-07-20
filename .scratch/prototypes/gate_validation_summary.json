@@ -1,0 +1,18 @@
+{
+  "liquid": 187,
+  "passed": 19,
+  "fail_reasons": {
+    "roe": 118,
+    "growth": 29,
+    "null": 19,
+    "debt_equity": 13,
+    "ocf": 8
+  },
+  "gates": {
+    "roe_min": 15.0,
+    "de_max_pct": 100.0,
+    "growth_min": 10.0,
+    "liquidity_min_vnd": 3000000000
+  },
+  "results_csv": "/Users/owner/source/money-investment/.scratch/prototypes/gate_validation_results.csv"
+}

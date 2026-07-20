@@ -1,0 +1,16 @@
+[project]
+name = "vn-screen"
+version = "0.1.0"
+description = "Vietnamese stock GARP decision-support screen"
+requires-python = ">=3.11"
+dependencies = [
+  "pandas>=2.0",
+  "vnstock>=3.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
