@@ -60,9 +60,6 @@ def evaluate_gates(
             failures.append("net_profit")
         if metrics.operating_cash_flow is None or metrics.operating_cash_flow <= 0:
             failures.append("operating_cash_flow")
-    else:
-        if metrics.net_profit is None or metrics.net_profit <= 0:
-            failures.append("net_profit")
 
     if metrics.growth_rate is None or metrics.growth_rate < t.growth_min:
         failures.append("growth")

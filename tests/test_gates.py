@@ -43,7 +43,7 @@ def test_financial_exempt_from_debt_and_cash_flow_gates():
             is_financial=True,
             debt_to_equity=10.0,
             operating_cash_flow=-1,
-            net_profit=1_000_000_000,
+            net_profit=-1,  # real-earnings gate is non-financial only
         )
     )
     assert result.passed is True
