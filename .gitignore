@@ -2,6 +2,7 @@
 __pycache__/
 *.pyc
 .scratch/prototypes/cache/
+.scratch/prototypes/validate_gates.log
 .DS_Store
 data/decision_log.json
 *.egg-info/
