@@ -16,6 +16,13 @@ class ConfirmedBuy:
     price: float
 
 
+@dataclass(frozen=True)
+class ConfirmedSell:
+    symbol: str
+    shares: int
+    price: float
+
+
 def load_portfolio(path: Path) -> list[Holding]:
     if not path.exists():
         return []
@@ -38,8 +45,34 @@ def apply_buys(holdings: list[Holding], buys: list[ConfirmedBuy]) -> list[Holdin
     return [Holding(symbol=sym, shares=shares) for sym, shares in sorted(totals.items())]
 
 
+def apply_sells(holdings: list[Holding], sells: list[ConfirmedSell]) -> list[Holding]:
+    totals: dict[str, int] = {h.symbol: h.shares for h in holdings}
+    for sell in sells:
+        if sell.shares <= 0:
+            continue
+        held = totals.get(sell.symbol, 0)
+        if sell.shares > held:
+            raise ValueError(
+                f"cannot sell {sell.shares} of {sell.symbol}: only hold {held}"
+            )
+        left = held - sell.shares
+        if left == 0:
+            totals.pop(sell.symbol, None)
+        else:
+            totals[sell.symbol] = left
+    return [Holding(symbol=sym, shares=shares) for sym, shares in sorted(totals.items())]
+
+
 def parse_confirm_spec(spec: str) -> tuple[str, int, float | None]:
     """Parse 'SYM:shares' or 'SYM:shares:price' → (symbol, shares, price|None)."""
+    return _parse_trade_spec(spec)
+
+
+def parse_sell_spec(spec: str) -> tuple[str, int, float | None]:
+    return _parse_trade_spec(spec)
+
+
+def _parse_trade_spec(spec: str) -> tuple[str, int, float | None]:
     parts = spec.split(":")
     if len(parts) not in (2, 3):
         raise ValueError(f"expected SYM:shares or SYM:shares:price, got {spec!r}")

@@ -40,16 +40,18 @@ python -m vn_screen.cli --live --limit 5
 python -m vn_screen.cli --live
 ```
 
-## Confirm buys
-
-After a screen, record real purchases (updates `data/portfolio.json` + log):
+## Confirm buys / sells
 
 ```bash
 python -m vn_screen.cli --demo --pick FPT --confirm FPT:400:67000
-python -m vn_screen.cli --live --limit 10 --confirm FPT:400 --confirm MWG:300
+python -m vn_screen.cli --demo --sell FPT:100:67000
+python -m vn_screen.cli --live --limit 10 --confirm FPT:400 --sell MWG:100
 ```
 
 `SYM:shares` uses the live/demo price; `SYM:shares:price` sets the price explicitly.
+
+Default `--cash` is **profile monthly capital** (10M) from `data/profile.json`.
+Sizing respects **existing holdings** for the 30% sector cap.
 
 ## Seams (domain API)
 

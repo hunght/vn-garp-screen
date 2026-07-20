@@ -1,0 +1,11 @@
+{
+  "goal": "long_term_wealth_growth",
+  "horizon_years": 10,
+  "risk_capacity": "high",
+  "risk_appetite": "high",
+  "capital_initial": 100000000,
+  "capital_monthly": 10000000,
+  "no_margin": true,
+  "exclude_illiquid": true,
+  "ethical_exclusions": []
+}

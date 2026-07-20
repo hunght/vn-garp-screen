@@ -70,3 +70,27 @@ def test_skips_name_when_even_one_lot_breaches_sector_cap():
 
 def test_empty_picks_returns_empty():
     assert size_positions([], cash=100_000_000) == []
+
+
+def test_sector_cap_counts_existing_holdings():
+    # Portfolio after deploy = 20M existing Tech + 100M cash = 120M.
+    # 30% cap → 36M Tech max. Already 20M → only 16M room for new Tech buy.
+    from vn_screen.domain import ExistingPosition
+
+    picks = [Pick(symbol="A", sector="Tech", price=50_000)]
+    existing = [ExistingPosition(symbol="OLD", sector="Tech", value=20_000_000)]
+    sizes = size_positions(
+        picks, cash=100_000_000, sector_cap=0.30, existing=existing
+    )
+    assert sizes[0].value == 15_000_000
+    assert sizes[0].shares == 300  # 3 lots × 100; 16M room rounds down
+
+
+def test_existing_at_sector_cap_blocks_same_sector_buy():
+    from vn_screen.domain import ExistingPosition
+
+    # Portfolio = 40M + 10M cash = 50M; 30% = 15M. Bank already 40M > 15M → 0 room.
+    picks = [Pick(symbol="B", sector="Bank", price=50_000)]
+    existing = [ExistingPosition(symbol="ACB", sector="Bank", value=40_000_000)]
+    sizes = size_positions(picks, cash=10_000_000, sector_cap=0.30, existing=existing)
+    assert sizes[0].shares == 0

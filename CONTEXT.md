@@ -39,3 +39,7 @@ positions, after the owner picks names.
 **Sell-watch**:
 On every run, re-check current holdings against the gates and flag any that fail —
 a prompt to consider selling, never an automatic sell.
+
+**Investor Profile**:
+One-time config in `data/profile.json` (capital, horizon, risk). Steers defaults
+like monthly `--cash`; not re-asked each run.

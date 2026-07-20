@@ -23,3 +23,4 @@ def test_append_run_log_records_buys_with_prices(tmp_path: Path):
     assert data[0]["confirmed_buys"] == [
         {"symbol": "FPT", "shares": 100, "price": 67000}
     ]
+    assert data[0]["confirmed_sells"] == []

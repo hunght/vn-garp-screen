@@ -99,6 +99,15 @@ class Pick:
 
 
 @dataclass(frozen=True)
+class ExistingPosition:
+    """Current holding valued for sector-cap maths."""
+
+    symbol: str
+    sector: str
+    value: float
+
+
+@dataclass(frozen=True)
 class PositionSize:
     symbol: str
     sector: str
@@ -111,13 +120,21 @@ def size_positions(
     cash: float,
     sector_cap: float = 0.30,
     lot_size: int = 100,
+    existing: list[ExistingPosition] | None = None,
 ) -> list[PositionSize]:
     if not picks:
         return []
 
-    target = cash / len(picks)
-    sector_budget = cash * sector_cap
+    existing = existing or []
+    existing_value = sum(e.value for e in existing)
+    portfolio_value = existing_value + cash
+    sector_budget = portfolio_value * sector_cap
+
     sector_spent: dict[str, float] = {}
+    for e in existing:
+        sector_spent[e.sector] = sector_spent.get(e.sector, 0.0) + e.value
+
+    target = cash / len(picks)
     remaining = cash
     result: list[PositionSize] = []
 
