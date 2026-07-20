@@ -26,6 +26,15 @@ class ShortlistEntry:
     rank: int
 
 
+def apply_symbol_exclusions(
+    universe: list[StockMetrics],
+    excluded: frozenset[str] | set[str],
+) -> list[StockMetrics]:
+    """Drop symbols the owner refuses (personal / ethical exclusions)."""
+    banned = {s.upper() for s in excluded}
+    return [m for m in universe if m.symbol.upper() not in banned]
+
+
 def build_shortlist(
     universe: list[StockMetrics],
     *,

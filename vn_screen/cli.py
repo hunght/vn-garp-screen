@@ -26,7 +26,7 @@ from vn_screen.portfolio import (
     save_portfolio,
 )
 from vn_screen.profile import load_profile
-from vn_screen.screen import ShortlistEntry, build_shortlist
+from vn_screen.screen import ShortlistEntry, apply_symbol_exclusions, build_shortlist
 from vn_screen.vnstock_client import VnstockClient
 
 DATA_DIR = Path("data")
@@ -154,10 +154,14 @@ def run_screen(
     sell_specs: list[str] | None = None,
     portfolio_path: Path = PORTFOLIO_PATH,
     log_path: Path = LOG_PATH,
+    excluded_symbols: frozenset[str] | set[str] | None = None,
 ) -> None:
+    banned = frozenset(s.upper() for s in (excluded_symbols or ()))
+    universe = apply_symbol_exclusions(universe, banned)
     shortlist, gates = build_shortlist(universe)
     if extra_for_sell_watch:
-        _, holding_gates = build_shortlist(extra_for_sell_watch)
+        extra = apply_symbol_exclusions(extra_for_sell_watch, banned)
+        _, holding_gates = build_shortlist(extra)
         gates = {**holding_gates, **gates}
 
     print(f"=== {title} ({len(universe)} names screened → {len(shortlist)} shortlist) ===")
@@ -299,6 +303,7 @@ def main(argv: list[str] | None = None) -> None:
     )
     args = parser.parse_args(argv)
     cash = args.cash if args.cash is not None else profile.capital_monthly
+    excluded = frozenset(profile.ethical_exclusions)
 
     if args.demo:
         prices = {"FPT": 67000, "MWG": 75000, "ACB": 23000, "GAS": 75000}
@@ -310,6 +315,7 @@ def main(argv: list[str] | None = None) -> None:
             title="Shortlist (demo data)",
             confirm_specs=args.confirm,
             sell_specs=args.sell,
+            excluded_symbols=excluded,
         )
         return
 
@@ -319,6 +325,8 @@ def main(argv: list[str] | None = None) -> None:
         + (f", limit {args.limit}" if args.limit else "")
         + f", cash {cash/1e6:.0f}M)..."
     )
+    if excluded:
+        print(f"Excluding: {', '.join(sorted(excluded))}")
     universe = load_screen_universe(
         client,
         min_day_value=args.min_day_value,
@@ -337,6 +345,7 @@ def main(argv: list[str] | None = None) -> None:
         extra_for_sell_watch=extra,
         confirm_specs=args.confirm,
         sell_specs=args.sell,
+        excluded_symbols=excluded,
     )
 
 

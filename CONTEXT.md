@@ -42,4 +42,5 @@ a prompt to consider selling, never an automatic sell.
 
 **Investor Profile**:
 One-time config in `data/profile.json` (capital, horizon, risk). Steers defaults
-like monthly `--cash`; not re-asked each run.
+like monthly `--cash`; not re-asked each run. `ethical_exclusions` is a list of
+ticker symbols the owner refuses (e.g. former employer).
