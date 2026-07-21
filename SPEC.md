@@ -90,6 +90,8 @@ screens out the speculative names the profile already excludes.
 | ROE | ≥ 15% | all (incl. banks) |
 | Debt/Equity | ≤ 1 | non-financials |
 | Real earnings | positive net profit **and** positive operating cash flow | non-financials |
+| Cash stability | OCF positive in **each of the last 3 years** (< 3 years of statements = fail) | non-financials |
+| Cash conversion | 3-yr cumulative OCF ≥ 50% of 3-yr cumulative net profit | non-financials |
 | Growth | revenue or EPS growth ≥ ~10%/yr (3-yr avg) | all |
 | Liquidity | average daily trading value ≥ ~3 tỷ VND/day | all |
 

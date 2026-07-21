@@ -77,3 +77,49 @@ def test_to_stock_metrics_marks_banks_financial():
     assert m.is_financial is True
     assert m.debt_to_equity is None
     assert m.operating_cash_flow is None
+
+
+def test_yearly_histories_pass_through():
+    raw = RawFundamentals(
+        symbol="MWG",
+        sector="Bán lẻ",
+        roe=20.0,
+        debt_to_equity_pct=50.0,
+        net_profit=4e11,
+        operating_cash_flow=3e11,
+        revenue_start=None,
+        revenue_end=None,
+        revenue_years=0,
+        eps_start=None,
+        eps_end=None,
+        eps_years=0,
+        pe=14.0,
+        adtv=100e9,
+        ocf_history=(1e11, 2e11, 3e11),
+        net_profit_history=(2e11, 3e11, 4e11),
+    )
+    m = to_stock_metrics(raw)
+    assert m.ocf_history == (1e11, 2e11, 3e11)
+    assert m.net_profit_history == (2e11, 3e11, 4e11)
+
+
+def test_histories_default_empty():
+    raw = RawFundamentals(
+        symbol="ACB",
+        sector="Ngân hàng",
+        roe=22.0,
+        debt_to_equity_pct=None,
+        net_profit=1e12,
+        operating_cash_flow=None,
+        revenue_start=None,
+        revenue_end=None,
+        revenue_years=0,
+        eps_start=None,
+        eps_end=None,
+        eps_years=0,
+        pe=8.0,
+        adtv=40e9,
+    )
+    m = to_stock_metrics(raw)
+    assert m.ocf_history == ()
+    assert m.net_profit_history == ()

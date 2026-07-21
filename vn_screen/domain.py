@@ -26,6 +26,10 @@ class StockMetrics:
     growth_rate: float | None  # percent / year, e.g. 12.0
     adtv: float | None  # VND average daily trading value
     pe: float | None = None
+    # Yearly statements, oldest → newest. Empty when only a snapshot is known;
+    # the gate then falls back to the single-year fields above.
+    ocf_history: tuple[float, ...] = ()
+    net_profit_history: tuple[float, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -34,6 +38,10 @@ class GateThresholds:
     debt_to_equity_max: float = 1.0
     growth_min: float = 10.0
     adtv_min: float = 3_000_000_000  # 3 tỷ VND
+    # Long-horizon quality: OCF must cover this share of net profit
+    ocf_to_profit_min: float = 0.5
+    # Stability window: OCF must be positive in each of the last N years
+    ocf_stability_years: int = 3
 
 
 @dataclass(frozen=True)
@@ -58,8 +66,30 @@ def evaluate_gates(
             failures.append("debt_to_equity")
         if metrics.net_profit is None or metrics.net_profit <= 0:
             failures.append("net_profit")
-        if metrics.operating_cash_flow is None or metrics.operating_cash_flow <= 0:
-            failures.append("operating_cash_flow")
+        if metrics.ocf_history:
+            window = metrics.ocf_history[-t.ocf_stability_years :]
+            if len(metrics.ocf_history) < t.ocf_stability_years or any(
+                v <= 0 for v in window
+            ):
+                failures.append("cash_stability")
+            profit_window = metrics.net_profit_history[-t.ocf_stability_years :]
+            cumulative_profit = sum(profit_window) if profit_window else None
+            if (
+                cumulative_profit is not None
+                and cumulative_profit > 0
+                and sum(window) < cumulative_profit * t.ocf_to_profit_min
+            ):
+                failures.append("cash_conversion")
+        else:
+            if metrics.operating_cash_flow is None or metrics.operating_cash_flow <= 0:
+                failures.append("operating_cash_flow")
+            elif (
+                metrics.net_profit is not None
+                and metrics.net_profit > 0
+                and metrics.operating_cash_flow
+                < metrics.net_profit * t.ocf_to_profit_min
+            ):
+                failures.append("cash_conversion")
 
     if metrics.growth_rate is None or metrics.growth_rate < t.growth_min:
         failures.append("growth")

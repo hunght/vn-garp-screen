@@ -62,6 +62,97 @@ def test_negative_ocf_fails_for_non_financial():
     assert "operating_cash_flow" in result.failures
 
 
+def test_weak_cash_conversion_fails_for_non_financial():
+    """Long-horizon screen: OCF should cover a meaningful share of reported profit."""
+    result = evaluate_gates(
+        _metrics(net_profit=1_000_000_000, operating_cash_flow=400_000_000)
+    )
+    assert result.passed is False
+    assert "cash_conversion" in result.failures
+
+
+def test_cash_conversion_at_threshold_passes():
+    result = evaluate_gates(
+        _metrics(net_profit=1_000_000_000, operating_cash_flow=500_000_000)
+    )
+    assert result.passed is True
+
+
+def test_financial_exempt_from_cash_conversion_gate():
+    result = evaluate_gates(
+        _metrics(
+            is_financial=True,
+            debt_to_equity=10.0,
+            net_profit=1_000_000_000,
+            operating_cash_flow=100_000_000,
+        )
+    )
+    assert result.passed is True
+
+
+def test_three_positive_ocf_years_with_good_conversion_passes():
+    result = evaluate_gates(
+        _metrics(
+            ocf_history=(700e6, 800e6, 900e6),
+            net_profit_history=(900e6, 1000e6, 1100e6),
+        )
+    )
+    assert result.passed is True
+
+
+def test_negative_ocf_year_in_last_three_fails_stability():
+    result = evaluate_gates(
+        _metrics(
+            ocf_history=(700e6, -100e6, 900e6),
+            net_profit_history=(900e6, 1000e6, 1100e6),
+        )
+    )
+    assert result.passed is False
+    assert "cash_stability" in result.failures
+
+
+def test_short_history_fails_stability():
+    """< 3 years of statements: too young to judge for a 10-year hold."""
+    result = evaluate_gates(
+        _metrics(ocf_history=(800e6, 900e6), net_profit_history=(1e9, 1.1e9))
+    )
+    assert result.passed is False
+    assert "cash_stability" in result.failures
+
+
+def test_cumulative_conversion_below_half_fails():
+    result = evaluate_gates(
+        _metrics(
+            ocf_history=(100e6, 200e6, 300e6),  # sums to 600e6
+            net_profit_history=(1e9, 1e9, 1e9),  # sums to 3e9; 20% conversion
+        )
+    )
+    assert result.passed is False
+    assert "cash_conversion" in result.failures
+
+
+def test_older_negative_years_outside_window_are_ignored():
+    result = evaluate_gates(
+        _metrics(
+            ocf_history=(-5e9, 700e6, 800e6, 900e6),
+            net_profit_history=(1e9, 900e6, 1000e6, 1100e6),
+        )
+    )
+    assert result.passed is True
+
+
+def test_financial_exempt_from_stability_gate():
+    result = evaluate_gates(
+        _metrics(
+            is_financial=True,
+            debt_to_equity=10.0,
+            ocf_history=(-1e9, -1e9),
+            net_profit_history=(1e9, 1e9),
+        )
+    )
+    assert result.passed is True
+
+
 def test_growth_below_threshold_fails():
     result = evaluate_gates(_metrics(growth_rate=9.9))
     assert result.passed is False

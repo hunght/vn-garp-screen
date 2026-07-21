@@ -99,6 +99,7 @@ class VnstockClient:
         pe = _num(latest.get("pe_ratio"))
 
         net_profit = None
+        net_profit_history: tuple[float, ...] = ()
         rev_start = rev_end = eps_start = eps_end = None
         rev_years = eps_years = 0.0
         if income is not None and not income.empty:
@@ -108,10 +109,11 @@ class VnstockClient:
             inc = inc.sort_values("period")
             last = inc.iloc[-1]
             net_profit = _num(last.get("net_profit"))
+            profit_col = "net_profit"
             if net_profit is None:
-                net_profit = _num(
-                    last.get("profit_after_tax_for_shareholders_of_parent_company")
-                )
+                profit_col = "profit_after_tax_for_shareholders_of_parent_company"
+                net_profit = _num(last.get(profit_col))
+            net_profit_history = _yearly_series(inc, profit_col)
             if len(inc) >= 2:
                 first = inc.iloc[0]
                 years = float(len(inc) - 1)
@@ -124,8 +126,15 @@ class VnstockClient:
                 eps_years = years
 
         ocf = None
+        ocf_history: tuple[float, ...] = ()
         if cashflow is not None and not cashflow.empty:
-            ocf = _num(cashflow.iloc[-1].get("operating_cash_flow"))
+            cf = cashflow.copy()
+            cf = cf.loc[:, ~cf.columns.duplicated()]
+            if "period" in cf.columns:
+                cf["period"] = cf["period"].astype(str)
+                cf = cf.sort_values("period")
+            ocf = _num(cf.iloc[-1].get("operating_cash_flow"))
+            ocf_history = _yearly_series(cf, "operating_cash_flow")
 
         adtv = self._adtv_from_history(history)
 
@@ -144,6 +153,8 @@ class VnstockClient:
             eps_years=eps_years,
             pe=pe,
             adtv=adtv,
+            ocf_history=ocf_history,
+            net_profit_history=net_profit_history,
         )
 
     def _adtv_from_history(self, history: pd.DataFrame | None) -> float | None:
@@ -235,6 +246,14 @@ class VnstockClient:
                 else:
                     raise
         raise RuntimeError(f"vnstock call failed after retries: {last}")
+
+
+def _yearly_series(frame: pd.DataFrame, column: str) -> tuple[float, ...]:
+    """Extract a numeric yearly column (oldest → newest), skipping blank years."""
+    if column not in frame.columns:
+        return ()
+    values = [_num(v) for v in frame[column].tolist()]
+    return tuple(v for v in values if v is not None)
 
 
 def _num(v) -> float | None:

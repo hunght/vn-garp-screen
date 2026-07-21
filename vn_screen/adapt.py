@@ -28,6 +28,8 @@ class RawFundamentals:
     eps_years: float
     pe: float | None
     adtv: float | None
+    ocf_history: tuple[float, ...] = ()
+    net_profit_history: tuple[float, ...] = ()
 
 
 def to_stock_metrics(raw: RawFundamentals) -> StockMetrics:
@@ -47,4 +49,6 @@ def to_stock_metrics(raw: RawFundamentals) -> StockMetrics:
         growth_rate=growth,
         adtv=raw.adtv,
         pe=raw.pe,
+        ocf_history=raw.ocf_history,
+        net_profit_history=raw.net_profit_history,
     )

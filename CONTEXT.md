@@ -43,4 +43,14 @@ a prompt to consider selling, never an automatic sell.
 **Investor Profile**:
 One-time config in `data/profile.json` (capital, horizon, risk). Steers defaults
 like monthly `--cash`; not re-asked each run. `ethical_exclusions` is a list of
-ticker symbols the owner refuses (e.g. former employer).
+symbols the owner refuses **by name** — personal conflict or scandal only (currently
+FPT, PNJ). Quality concerns are never handled by name bans; they belong to the
+gates, so the screen's strength stays testable.
+
+**Cash stability**:
+Gate for non-financials: operating cash flow positive in each of the last 3 years.
+A single good snapshot year is not "dòng tiền ổn định" — lumpy cash producers fail.
+
+**Cash conversion**:
+Gate for non-financials: cumulative 3-year OCF ≥ 50% of cumulative 3-year net
+profit, so long-horizon picks are earnings backed by cash, not accrual stories.

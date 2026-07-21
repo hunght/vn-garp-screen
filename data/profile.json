@@ -7,5 +7,5 @@
   "capital_monthly": 10000000,
   "no_margin": true,
   "exclude_illiquid": true,
-  "ethical_exclusions": ["FPT"]
+  "ethical_exclusions": ["FPT", "PNJ"]
 }
