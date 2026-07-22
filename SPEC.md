@@ -7,6 +7,9 @@ does not track net worth for its own sake, and it does not place trades._
 **Status:** spec complete (2026-07-20). Product decisions are locked; the software
 architecture is intentionally left to the build. Every decision below traces to a
 resolved ticket under [`.scratch/vn-stock-tool/`](.scratch/vn-stock-tool/map.md).
+A market-regime overlay was proposed and **revisited via a prototype backtest — it
+failed its gate and was rejected** (buy-and-hold upheld); see §10 and
+[ADR 0003](docs/adr/0003-regime-overlay-failed-gate.md).
 
 ---
 
@@ -19,7 +22,7 @@ revisited only on life events), not per run.
 |---|---|
 | **Goal** | Long-term wealth growth — maximize total return |
 | **Horizon** | 10+ years, untouchable (a separate emergency fund exists) |
-| **Risk** | High capacity *and* high appetite, aligned — would buy *more* in a ~35% crash |
+| **Risk** | High capacity *and* high appetite, aligned — would buy *more* in a ~35% crash. _(A regime-override alternative was tested and **rejected** — ADR 0003; this clause stands.)_ |
 | **Capital** | 100M VND now, plus 10M VND/month ongoing |
 | **Constraints** | No margin/leverage; no penny/speculative/illiquid names; no ethical sector exclusions |
 | **Starting point** | Blank slate — build the portfolio from scratch |
@@ -134,7 +137,9 @@ ADTV; the real pipeline should use a 20–60 day average._
 
 - **On-demand, ~monthly** — run when new cash arrives or ideas are wanted. No
   scheduler, no continuous monitoring/alerts (that speed suits long-term
-  buy-and-hold and avoids nudging over-trading).
+  buy-and-hold and avoids nudging over-trading). _If the regime overlay is adopted
+  (§10 / ADR 0001), add a **weekly regime check** — act only on a flip, so this is
+  monitoring, not over-trading._
 - **Sell-watch** on every run (see §2, step 7).
 - **Current holdings** live in a **stored local portfolio file**, updated when the
   owner confirms real buys/sells. No broker integration in v1.
@@ -164,6 +169,43 @@ ADTV; the real pipeline should use a 20–60 day average._
 
 ---
 
+## 10. Tested and rejected — market-regime overlay (ADR 0001 → 0003)
+
+**Outcome (2026-07-22): rejected.** Every pre-registered variant (MA30, MA40,
+Donchian-26/13) lost to DCA-and-hold on terminal wealth after costs — on both VNINDEX
+(~18 yr) and the E1VFVN30 ETF (~8 yr), by −17% to −27% long-run. It halved drawdown but
+that was never the goal (high risk appetite). The overlay is **not** being built;
+buy-and-hold stands. Details in [ADR 0003](docs/adr/0003-regime-overlay-failed-gate.md).
+The design that was tested is recorded below for the record.
+
+The owner challenged the always-invested premise: VNIndex is strongly cyclical
+(roughly halves from ATH after big up-legs) and correlation goes to ~1 in
+market-wide declines, so even good mid-caps fall. Proposal: an optional
+**market-regime overlay** — a single *mechanical, symmetric* weekly signal that
+moves the **whole GARP basket** to cash on a confirmed downtrend and re-enters on
+the confirmed up-turn. Locked design decisions:
+
+1. **Mechanical, not discretionary** — a backtestable rule, never a chart read.
+   Primary family: weekly close vs a 30-/40-week MA (one parameter); secondary: a
+   range/distribution break (cut ~20–30% from ATH). Pre-registered variants only,
+   judged out-of-sample (ADR 0002).
+2. **Must beat DCA-and-hold** — on terminal wealth after fees + 0.1% sell tax,
+   out-of-sample. Reducing drawdown is *not* success (the owner's risk appetite is
+   high). This is the adoption bar.
+3. **Macro switch, tested primarily on a VN30 ETF** — a portfolio-level on/off, not
+   per-name calls. Primary backtest arm is a tradeable VN30 ETF; the GARP basket is
+   the alternative. Index-only is now a **live candidate to replace GARP** (decided
+   after the backtest) — motivated by single-name jail/fraud risk (*phốt/tù*),
+   tempered by VN30 being itself Vin-concentrated (ADR 0002).
+4. **Symmetric re-entry** — the same rule flips back on; no discretionary bottom-picking.
+5. **Regime overrides dip-buying** — regime down ⇒ hold cash, no dip-buying at any
+   depth (strikes the §1 "buy more in a crash" clause *if adopted*).
+6. **Prototype-first, hard gate** — build a throwaway backtest first; the overlay
+   touches product code **only if** it clears bar #2. If it fails, no code changes
+   and the buy-and-hold profile above stands unchanged.
+
+---
+
 ## Key terms (English · Tiếng Việt)
 
 - **GARP** · mua công ty tăng trưởng tốt với giá hợp lý.
@@ -176,3 +218,7 @@ ADTV; the real pipeline should use a 20–60 day average._
 - **Position size** · số tiền bỏ vào mỗi mã; **Lot (lô)** · HOSE mua theo lô 100 cổ phiếu.
 - **Sell-watch** · mỗi lần chạy, kiểm tra lại mã đang giữ, mã nào rớt chuẩn thì báo.
 - **Liquidity (ADTV)** · thanh khoản — giá trị giao dịch trung bình mỗi ngày.
+- **Market regime** · trạng thái thị trường (lên/xuống) trên khung tuần theo một tín hiệu cơ học.
+- **Regime overlay** · lớp bật/tắt cấp danh mục: xuống → bán cả rổ về tiền mặt, lên → giải ngân lại.
+- **Whipsaw** · bị cưa qua cưa lại — cắt rồi mua lại cao hơn khi thị trường đi ngang.
+- **DCA (dollar-cost averaging)** · đầu tư đều đặn, bình quân giá — đổ tiền định kỳ bất kể giá.

@@ -54,3 +54,45 @@ A single good snapshot year is not "dòng tiền ổn định" — lumpy cash pr
 **Cash conversion**:
 Gate for non-financials: cumulative 3-year OCF ≥ 50% of cumulative 3-year net
 profit, so long-horizon picks are earnings backed by cash, not accrual stories.
+
+## Market regime (considered and **rejected** — see `docs/adr/0003-regime-overlay-failed-gate.md`; terms kept as historical vocabulary)
+
+**Market regime**:
+The binary up/down state of the broad market on the **weekly** timeframe, decided
+by a mechanical signal. Drives whether the basket is held or moved to cash.
+_Avoid_: trend (too vague), sentiment (subjective — regime here is a rule).
+
+**Regime overlay (macro switch)**:
+A portfolio-level on/off applied *on top of* the GARP basket: regime down → sell the
+whole basket to cash; regime up → redeploy into the GARP picks. Keeps stock-picking;
+does not replace it with index-timing.
+_Avoid_: market timing (loaded, and implies per-name calls — this is one macro switch),
+hedge (the defence is cash, not a hedge instrument).
+
+**Regime signal**:
+The single mechanical, **symmetric** rule that flips the overlay — the same rule
+turns it off and back on. No separate discretionary re-entry. Two families are on
+the test bench: **primary** = weekly close vs a moving average (30-/40-week, one
+parameter); **secondary** = a range/distribution break (cut ~20–30% from ATH). Only
+these pre-registered variants are tested, and the winner is judged out-of-sample.
+_Avoid_: indicator (an indicator is an input; the signal is the pass/fail rule).
+
+**Eat-the-middle (mua đầu gối bán ở cổ)**:
+The re-entry/exit philosophy behind the symmetric rule: don't try to nail the exact
+bottom or top — take the middle of the move. Justifies acting on a lagging mechanical
+signal rather than a discretionary attempt to be early.
+_Avoid_: "buy the bottom" / "sell the top" (the rule deliberately does neither).
+
+**Idiosyncratic risk (phốt/tù)**:
+The single-name blow-up risk specific to VN — fraud, delisting, or a jailed chairman
+(FLC, VTP/SCB, Tân Hoàng Minh) — that wipes a holding out overnight. The main reason
+to prefer a diversified basket over ~8–15 names. Note a VN30 ETF only *partly* escapes
+it: the ETF is itself concentrated in Vingroup + banks.
+_Avoid_: market risk / systematic risk (that is the shared risk the regime overlay
+addresses; this is the opposite — name-specific).
+
+**Hold benchmark (DCA-and-hold)**:
+The yardstick the overlay must beat before it may ship: the monthly capital invested
+into the basket and held, with no timing. Judged on **terminal wealth after fees and
+the 0.1% sell tax**, not on drawdown.
+_Avoid_: "the market" / VNIndex (the owner holds mid-cap GARP, not the index).

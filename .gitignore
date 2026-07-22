@@ -3,6 +3,7 @@ __pycache__/
 *.pyc
 .scratch/prototypes/cache/
 .scratch/prototypes/validate_gates.log
+.scratch/regime-backtest/data/
 .DS_Store
 data/decision_log.json
 data/cache/
