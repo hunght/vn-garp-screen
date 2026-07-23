@@ -91,6 +91,32 @@ it: the ETF is itself concentrated in Vingroup + banks.
 _Avoid_: market risk / systematic risk (that is the shared risk the regime overlay
 addresses; this is the opposite — name-specific).
 
+## GARP ranking robustness (see `docs/adr/0004-robust-garp-ranking.md`)
+
+**Robust growth**:
+The growth rate used for PEG, measured as the **median of yearly YoY growth** and
+capped at 35% — not endpoint CAGR, and not the max of revenue vs EPS. Chosen so a
+single blow-out year cannot inflate it (min YoY was tried; it emptied the field).
+_Avoid_: CAGR (endpoint-sensitive), "max growth" (cherry-picks the flattering figure).
+
+**Earnings spike / cyclical peak**:
+A latest year whose net profit is abnormally high versus its own history — either a
+one-off event (asset sale) or a cyclical business at its cycle top. Detected as
+`latest net profit ÷ median(prior years)`. Both corrupt PEG by depressing trailing P/E.
+_Avoid_: "good year" (the point is that it is *not* repeatable).
+
+**Normalized P/E (mid-cycle)**:
+P/E computed on **3-year average earnings**, used *only* when a spike/peak is detected
+(`> 2×`); genuine growers keep trailing P/E. Protects the ranking from value traps
+without penalising real GARP names.
+_Avoid_: trailing P/E as the sole basis (fooled by spike/peak earnings).
+
+**Earnings durability**:
+A gate: reject a name whose latest net profit is more than **3×** the median of prior
+years — the profit is a one-off, not durable for a 10-year hold. A sibling of the
+cash-stability gate.
+_Avoid_: earnings quality (too broad; this is the specific one-off-spike test).
+
 **Hold benchmark (DCA-and-hold)**:
 The yardstick the overlay must beat before it may ship: the monthly capital invested
 into the basket and held, with no timing. Judged on **terminal wealth after fees and

@@ -11,6 +11,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from vn_screen.metrics import earnings_spike_ratio
+
 
 @dataclass(frozen=True)
 class StockMetrics:
@@ -42,6 +44,11 @@ class GateThresholds:
     ocf_to_profit_min: float = 0.5
     # Stability window: OCF must be positive in each of the last N years
     ocf_stability_years: int = 3
+    # One-off / cyclical-peak earnings: fail when latest ÷ median(prior) exceeds this
+    durability_spike_max: float = 3.0
+    # Ranking: normalize P/E when spike exceeds this; cap growth used in PEG
+    peg_normalize_spike: float = 2.0
+    peg_growth_cap: float = 35.0
 
 
 @dataclass(frozen=True)
@@ -91,6 +98,10 @@ def evaluate_gates(
             ):
                 failures.append("cash_conversion")
 
+        spike = earnings_spike_ratio(metrics.net_profit_history)
+        if spike is not None and spike > t.durability_spike_max:
+            failures.append("durability")
+
     if metrics.growth_rate is None or metrics.growth_rate < t.growth_min:
         failures.append("growth")
 
@@ -104,10 +115,29 @@ def evaluate_gates(
     )
 
 
-def peg(metrics: StockMetrics) -> float | None:
+def peg(
+    metrics: StockMetrics,
+    thresholds: GateThresholds | None = None,
+) -> float | None:
+    t = thresholds or GateThresholds()
     if metrics.pe is None or metrics.growth_rate is None or metrics.growth_rate <= 0:
         return None
-    return metrics.pe / metrics.growth_rate
+    pe_used = metrics.pe
+    spike = earnings_spike_ratio(metrics.net_profit_history)
+    # When latest earnings look spiked, use P/E on 3-yr avg earnings.
+    # Algebra: trailing_pe * (latest / avg3) ≈ price ÷ avg_earnings, assuming
+    # roughly constant shares outstanding (heavy dilution would need real EPS avg).
+    if spike is not None and spike > t.peg_normalize_spike:
+        window = metrics.net_profit_history[-3:]
+        if len(window) == 3 and all(v is not None for v in window):
+            avg3 = sum(window) / 3.0
+            latest = window[-1]
+            if avg3 > 0 and latest > 0:
+                pe_used = metrics.pe * (latest / avg3)
+    growth_used = min(metrics.growth_rate, t.peg_growth_cap)
+    if growth_used <= 0:
+        return None
+    return pe_used / growth_used
 
 
 def rank_by_peg(stocks: list[StockMetrics]) -> list[StockMetrics]:

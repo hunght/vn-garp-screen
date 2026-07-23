@@ -6,9 +6,9 @@ from dataclasses import dataclass
 
 from vn_screen.domain import StockMetrics
 from vn_screen.metrics import (
-    cagr_percent,
     debt_ratio_from_vnstock_percent,
     is_financial_sector,
+    robust_yoy_growth,
 )
 
 
@@ -30,13 +30,17 @@ class RawFundamentals:
     adtv: float | None
     ocf_history: tuple[float, ...] = ()
     net_profit_history: tuple[float, ...] = ()
+    eps_history: tuple[float, ...] = ()
+    revenue_history: tuple[float, ...] = ()
 
 
 def to_stock_metrics(raw: RawFundamentals) -> StockMetrics:
-    rev = cagr_percent(raw.revenue_start, raw.revenue_end, raw.revenue_years)
-    eps = cagr_percent(raw.eps_start, raw.eps_end, raw.eps_years)
-    growth_candidates = [g for g in (rev, eps) if g is not None]
-    growth = max(growth_candidates) if growth_candidates else None
+    # Prefer EPS YoY; fall back to net-profit then revenue. Median YoY resists spikes.
+    growth = None
+    for series in (raw.eps_history, raw.net_profit_history, raw.revenue_history):
+        growth = robust_yoy_growth(series)
+        if growth is not None:
+            break
 
     return StockMetrics(
         symbol=raw.symbol,

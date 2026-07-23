@@ -100,6 +100,8 @@ class VnstockClient:
 
         net_profit = None
         net_profit_history: tuple[float, ...] = ()
+        eps_history: tuple[float, ...] = ()
+        revenue_history: tuple[float, ...] = ()
         rev_start = rev_end = eps_start = eps_end = None
         rev_years = eps_years = 0.0
         if income is not None and not income.empty:
@@ -114,6 +116,8 @@ class VnstockClient:
                 profit_col = "profit_after_tax_for_shareholders_of_parent_company"
                 net_profit = _num(last.get(profit_col))
             net_profit_history = _yearly_series(inc, profit_col)
+            eps_history = _yearly_series(inc, "earnings_per_share_vnd")
+            revenue_history = _yearly_series(inc, "revenue")
             if len(inc) >= 2:
                 first = inc.iloc[0]
                 years = float(len(inc) - 1)
@@ -155,6 +159,8 @@ class VnstockClient:
             adtv=adtv,
             ocf_history=ocf_history,
             net_profit_history=net_profit_history,
+            eps_history=eps_history,
+            revenue_history=revenue_history,
         )
 
     def _adtv_from_history(self, history: pd.DataFrame | None) -> float | None:

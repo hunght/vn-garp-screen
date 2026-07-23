@@ -95,7 +95,8 @@ screens out the speculative names the profile already excludes.
 | Real earnings | positive net profit **and** positive operating cash flow | non-financials |
 | Cash stability | OCF positive in **each of the last 3 years** (< 3 years of statements = fail) | non-financials |
 | Cash conversion | 3-yr cumulative OCF ≥ 50% of 3-yr cumulative net profit | non-financials |
-| Growth | revenue or EPS growth ≥ ~10%/yr (3-yr avg) | all |
+| Earnings durability | latest net profit ≤ **3×** median of prior years — no one-off spike (ADR 0004) | non-financials |
+| Growth | **median YoY** growth ≥ **10%**/yr — robust, not endpoint CAGR, EPS preferred (ADR 0004) | all |
 | Liquidity | average daily trading value ≥ ~3 tỷ VND/day | all |
 
 **Banks & financials** are included but **exempt from the Debt/Equity and cash-flow
@@ -106,7 +107,15 @@ later enhancement.
 ### Ranking
 
 Survivors are ranked by **PEG ascending** (P/E ÷ growth rate; lowest = best value
-for the growth), with **ROE as the tiebreaker**.
+for the growth), with **ROE as the tiebreaker**. To resist value traps (ADR 0004):
+growth is the **median of yearly YoY** (EPS preferred; capped at **35%** in the PEG
+formula), and P/E is **normalized to 3-yr average earnings when the latest year is a
+detected spike/peak** (`latest ÷ median(prior years) > 2×`), otherwise trailing.
+Thresholds locked 2026-07-23 against the cached HOSE+HNX liquid universe (~139 names):
+**2×** normalize / **3×** durability fail / **35%** growth cap — pass-rate ~19 names;
+HHS (spike ~10×) and VCG (~4×) fail durability; steady growers (HAH, BMP, MWG) keep
+trailing P/E. Median YoY chosen over min after validation (min emptied the field to
+~7 bank-heavy names).
 
 ### Portfolio construction
 

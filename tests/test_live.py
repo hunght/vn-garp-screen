@@ -30,6 +30,9 @@ class FakeClient:
                 eps_years=3,
                 pe=15.9,
                 adtv=50e9,
+                eps_history=(1000.0, 1200.0, 1440.0),
+                net_profit_history=(0.8e12, 0.9e12, 1e12),
+                ocf_history=(0.8e12, 0.9e12, 1e12),
             ),
             "MWG": RawFundamentals(
                 symbol="MWG",
@@ -46,6 +49,9 @@ class FakeClient:
                 eps_years=3,
                 pe=18.5,
                 adtv=40e9,
+                eps_history=(1000.0, 1300.0, 1690.0),
+                net_profit_history=(0.7e12, 0.85e12, 1e12),
+                ocf_history=(0.7e12, 0.85e12, 1e12),
             ),
         }
 
