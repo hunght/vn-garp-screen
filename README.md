@@ -3,7 +3,12 @@
 Single-user GARP decision-support tool for Vietnamese stocks (HOSE + HNX).
 Advisory only — recommends; does not place trades.
 
-See [SPEC.md](SPEC.md) for product decisions.
+> ⚠️ **Not financial advice.** A personal hobby project built around one investor's
+> profile. It reads the unofficial `vnstock` APIs (no affiliation, no guarantee of data
+> accuracy). Do your own research — the author isn't responsible for decisions made with it.
+
+See [SPEC.md](SPEC.md) for product decisions, and [docs/adr/](docs/adr/) for the design
+decision log (why market-timing was rejected, how the ranking resists earnings traps, …).
 
 ## Setup
 
@@ -12,7 +17,13 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -e ".[dev]"
 # or: pip install pytest pandas vnstock
+
+# optional — sensible defaults are built in; copy to customize your profile:
+cp data/profile.example.json data/profile.json
 ```
+
+`ethical_exclusions` in the profile is your own personal call (symbols you refuse by
+name) — it ships empty; quality filtering is done by the gates, not by name bans.
 
 ## Run tests
 

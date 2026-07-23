@@ -6,6 +6,8 @@ __pycache__/
 .scratch/regime-backtest/data/
 .DS_Store
 data/decision_log.json
+data/profile.json
+data/portfolio.json
 data/cache/
 data/live_smoke.log
 data/live_100m.log
