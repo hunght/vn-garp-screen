@@ -20,6 +20,18 @@ def _metrics(**overrides) -> StockMetrics:
     return StockMetrics(**base)
 
 
+def test_zero_pe_fails_valuation_data_gate():
+    result = evaluate_gates(_metrics(pe=0.0))
+    assert result.passed is False
+    assert "valuation_data" in result.failures
+
+
+def test_missing_pe_fails_valuation_data_gate():
+    result = evaluate_gates(_metrics(pe=None, is_financial=True))
+    assert result.passed is False
+    assert "valuation_data" in result.failures
+
+
 def test_passing_non_financial_clears_all_gates():
     result = evaluate_gates(_metrics())
     assert result == GateResult(symbol="ABC", passed=True, failures=())

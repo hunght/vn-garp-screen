@@ -91,6 +91,21 @@ it: the ETF is itself concentrated in Vingroup + banks.
 _Avoid_: market risk / systematic risk (that is the shared risk the regime overlay
 addresses; this is the opposite — name-specific).
 
+## Cycle heat (under evaluation — see `docs/wayfinder/vn-cycle-index/map.md`)
+
+**Cycle heat (nhiệt độ chu kỳ)**:
+A 0–100 score of how stretched VN-Index is versus its own history — 0 cold/cheap,
+100 hot/expensive — built as an equal-weight average of normalized metrics, CBBI-style.
+A *level*, not a trend: unlike the rejected **Regime signal**, it never flips the basket
+to cash.
+_Avoid_: CBBI (a Bitcoin index), sentiment (subjective), market timing (implies selling).
+
+**Heat tilt (DCA tilt)**:
+Scaling the monthly contribution by Cycle heat — invest more when cold, less when hot,
+never sell. Money held back goes to a **cash reserve** that is spent in cold months, so
+total contributions equal flat DCA.
+_Avoid_: value averaging (a different, target-path rule), timing.
+
 ## GARP ranking robustness (see `docs/adr/0004-robust-garp-ranking.md`)
 
 **Robust growth**:
@@ -113,9 +128,13 @@ _Avoid_: trailing P/E as the sole basis (fooled by spike/peak earnings).
 
 **Earnings durability**:
 A gate: reject a name whose latest net profit is more than **3×** the median of prior
-years — the profit is a one-off, not durable for a 10-year hold. A sibling of the
-cash-stability gate.
+years — the profit is a one-off, not durable for a 10-year hold. Applies to every
+sector, financials included (broker profits spike with market booms).
 _Avoid_: earnings quality (too broad; this is the specific one-off-spike test).
+
+**Valuation data gate**:
+A gate: reject a name whose P/E is missing or zero — a data gap, not a PEG of 0.
+_Avoid_: "cheap" / PEG 0 (the valuation is unknown, not low).
 
 **Hold benchmark (DCA-and-hold)**:
 The yardstick the overlay must beat before it may ship: the monthly capital invested

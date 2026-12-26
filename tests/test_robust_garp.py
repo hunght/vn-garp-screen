@@ -77,18 +77,32 @@ def test_durability_passes_smooth_grower():
     assert result.passed is True
 
 
-def test_durability_skipped_for_financials():
+def test_durability_applies_to_financials():
+    # Broker boom year (VIX-like 312 → 966 → 663 → 5410 tỷ) is a spike, not growth.
     result = evaluate_gates(
         _metrics(
             is_financial=True,
             debt_to_equity=10.0,
             operating_cash_flow=None,
             ocf_history=(),
-            net_profit_history=(50e9, 60e9, 700e9),
-            net_profit=700e9,
+            net_profit_history=(312e9, 966e9, 663e9, 5410e9),
+            net_profit=5410e9,
         )
     )
-    assert "durability" not in result.failures
+    assert result.failures == ("durability",)
+
+
+def test_smooth_bank_passes_durability():
+    result = evaluate_gates(
+        _metrics(
+            is_financial=True,
+            debt_to_equity=10.0,
+            operating_cash_flow=None,
+            ocf_history=(),
+            net_profit_history=(18155e9, 21054e9, 22951e9, 27383e9),
+            net_profit=27383e9,
+        )
+    )
     assert result.passed is True
 
 

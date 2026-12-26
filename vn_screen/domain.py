@@ -98,15 +98,20 @@ def evaluate_gates(
             ):
                 failures.append("cash_conversion")
 
-        spike = earnings_spike_ratio(metrics.net_profit_history)
-        if spike is not None and spike > t.durability_spike_max:
-            failures.append("durability")
+    # Applies to financials too: broker profits spike with market booms (ADR 0004 amendment).
+    spike = earnings_spike_ratio(metrics.net_profit_history)
+    if spike is not None and spike > t.durability_spike_max:
+        failures.append("durability")
 
     if metrics.growth_rate is None or metrics.growth_rate < t.growth_min:
         failures.append("growth")
 
     if metrics.adtv is None or metrics.adtv < t.adtv_min:
         failures.append("liquidity")
+
+    # A missing or zero P/E is a data gap, not a bargain — PEG can't be judged.
+    if metrics.pe is None or metrics.pe <= 0:
+        failures.append("valuation_data")
 
     return GateResult(
         symbol=metrics.symbol,

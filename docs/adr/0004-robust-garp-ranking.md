@@ -45,6 +45,21 @@ abnormally high**, which corrupts *both* the growth numerator and the P/E.
 - **Min of yearly YoY** — resists spikes harder than median, but one soft year fails
   otherwise-solid recoveries; emptied the live field.
 
+## Amendment 2026-09-13 — durability extended to financials; valuation-data gate
+
+The first live run after this ADR (175 screened → 18) was dominated by securities
+firms riding a market boom, which the non-financial-only durability gate let through:
+VIX spike 8.2× (net profit 312 → 966 → 663 → 5,410 tỷ), VCK 4.4×, VPX 3.7×, CTS 3.1×.
+On the cached liquid universe (168 names) applying the unchanged **3×** gate to all
+sectors fails exactly those brokers (plus LPS, already failing) and **no bank** — the
+highest bank ratio is 2.4× (EVF, already failing). Earnings durability is therefore
+sector-agnostic; the balance-sheet and cash-flow exemptions for financials stay.
+
+Separately, VCK/VPX/TCX carried **P/E = 0** (missing data), which gave PEG 0.00 and put
+them at ranks 1–3. A new **valuation-data** gate fails any name with P/E missing or
+≤ 0. Result on cache: 14 survivors (NAB, HAH, CTG, SHB, HDB, TPB, VGS, MBB, BMP, BID,
+TCB, MWG, LPB, NTP). Thresholds unchanged.
+
 ## Provenance
 
 Distilled from the whole thread, not one comment. Other thread ideas went elsewhere:

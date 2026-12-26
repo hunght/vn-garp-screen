@@ -95,9 +95,10 @@ screens out the speculative names the profile already excludes.
 | Real earnings | positive net profit **and** positive operating cash flow | non-financials |
 | Cash stability | OCF positive in **each of the last 3 years** (< 3 years of statements = fail) | non-financials |
 | Cash conversion | 3-yr cumulative OCF ≥ 50% of 3-yr cumulative net profit | non-financials |
-| Earnings durability | latest net profit ≤ **3×** median of prior years — no one-off spike (ADR 0004) | non-financials |
+| Earnings durability | latest net profit ≤ **3×** median of prior years — no one-off spike (ADR 0004, extended to financials 2026-09-13) | all |
 | Growth | **median YoY** growth ≥ **10%**/yr — robust, not endpoint CAGR, EPS preferred (ADR 0004) | all |
 | Liquidity | average daily trading value ≥ ~3 tỷ VND/day | all |
+| Valuation data | P/E present and > 0 — a zero/missing P/E is a data gap, not PEG 0 | all |
 
 **Banks & financials** are included but **exempt from the Debt/Equity and cash-flow
 gates** (a bank structurally carries huge debt), judged instead on ROE + growth +
